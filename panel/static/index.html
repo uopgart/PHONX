@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پنل پروکسی MTProto</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e6e8ec;
+    --muted: #8b93a3;
+    --accent: #4f8cff;
+    --green: #35c26a;
+    --red: #ef5350;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Tahoma, "Vazirmatn", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    font-size: 14px;
+  }
+  button {
+    cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px;
+    font-size: 14px; font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+
+  #login-screen { max-width: 360px; margin: 80px auto; }
+  .error { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 16px; }
+
+  .proxy { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+  .proxy:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+  .proxy-head { display: flex; justify-content: space-between; align-items: center; }
+  .proxy-name { font-weight: 700; }
+  .badge {
+    font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700;
+  }
+  .badge.running { background: rgba(53,194,106,0.15); color: var(--green); }
+  .badge.stopped { background: rgba(239,83,80,0.15); color: var(--red); }
+  .meta { color: var(--muted); font-size: 12px; margin: 6px 0; line-height: 1.8; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .link-box {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; font-size: 12px; word-break: break-all; margin-top: 8px; direction: ltr; text-align: left;
+  }
+  .qr { margin-top: 10px; }
+  .qr img { border-radius: 10px; background: #fff; padding: 6px; }
+  .hidden { display: none; }
+  .section-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .hint { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div id="login-screen" class="wrap">
+  <div class="card">
+    <h1>ورود به پنل</h1>
+    <div class="sub">سکرت پنل رو وارد کن (توی لاگ سرویس Railway چاپ شده)</div>
+    <label>سکرت پنل</label>
+    <input id="secret-input" type="password" placeholder="Panel Secret">
+    <div class="error" id="login-error"></div>
+    <button class="btn-primary" style="margin-top:10px;width:100%" onclick="doLogin()">ورود</button>
+  </div>
+</div>
+
+<div id="app-screen" class="wrap hidden">
+  <h1>پنل پروکسی‌های MTProto</h1>
+  <div class="sub">هر پروکسی FakeTLS + اسپانسر جدا می‌تونه داشته باشه</div>
+
+  <div class="card">
+    <div class="section-title">افزودن پروکسی جدید</div>
+    <div class="row">
+      <div>
+        <label>نام</label>
+        <input id="f-name" placeholder="مثلا proxy-1">
+      </div>
+      <div>
+        <label>پورت داخلی</label>
+        <input id="f-port" type="number" placeholder="6001">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>دامنه فیک TLS</label>
+        <input id="f-domain" placeholder="www.google.com" value="www.google.com">
+      </div>
+      <div>
+        <label>Ad Tag اسپانسر (اختیاری)</label>
+        <input id="f-adtag" placeholder="از MTProxybot بگیر">
+      </div>
+    </div>
+    <label>نام اسپانسر (فقط برای نمایش، اختیاری)</label>
+    <input id="f-sponsor" placeholder="مثلا کانال X">
+    <div class="hint">
+      بعد از ساخت، باید توی Railway → Settings → Networking → TCP Proxy همین پورت داخلی رو Expose کنی
+      و هاست/پورت عمومی که Railway میده رو توی همین کارت ثبت کنی تا لینک کامل ساخته بشه.
+    </div>
+    <button class="btn-primary" style="margin-top:12px" onclick="createProxy()">ساخت پروکسی</button>
+    <div class="error" id="create-error"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">پروکسی‌ها</div>
+    <div id="proxy-list"></div>
+    <div id="empty-msg" class="hint hidden">هنوز پروکسی‌ای نساختی.</div>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('panel_token') || '';
+
+function api(path, opts = {}) {
+  opts.headers = Object.assign({}, opts.headers, {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + token,
+  });
+  return fetch(path, opts).then(async r => {
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      throw new Error(body.detail || ('خطا ' + r.status));
+    }
+    return r.json();
+  });
+}
+
+async function doLogin() {
+  const secret = document.getElementById('secret-input').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret }),
+    });
+    if (!res.ok) throw new Error('سکرت اشتباه است');
+    const data = await res.json();
+    token = data.token;
+    localStorage.setItem('panel_token', token);
+    showApp();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+function showApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.remove('hidden');
+  loadProxies();
+}
+
+async function loadProxies() {
+  try {
+    const proxies = await api('/api/proxies');
+    render(proxies);
+  } catch (e) {
+    if (e.message.includes('401')) {
+      localStorage.removeItem('panel_token');
+      location.reload();
+    }
+  }
+}
+
+function render(proxies) {
+  const list = document.getElementById('proxy-list');
+  const empty = document.getElementById('empty-msg');
+  list.innerHTML = '';
+  empty.classList.toggle('hidden', proxies.length > 0);
+
+  for (const p of proxies) {
+    const div = document.createElement('div');
+    div.className = 'proxy';
+    const statusClass = p.status === 'running' ? 'running' : 'stopped';
+    const statusLabel = p.status === 'running' ? 'روشن' : 'خاموش';
+
+    let linksHtml = '';
+    if (p.links) {
+      linksHtml = `
+        <div class="link-box">${p.links.tme}</div>
+        <div class="qr"><img src="${p.links.qr}" width="140" height="140"></div>
+      `;
+    } else {
+      linksHtml = `
+        <div class="hint">آدرس عمومی هنوز ثبت نشده — بعد از ساخت TCP Proxy توی Railway، هاست و پورت رو اینجا وارد کن:</div>
+        <div class="row" style="margin-top:6px">
+          <input placeholder="هاست عمومی (مثلا xxxx.up.railway.app)" id="host-${p.id}">
+          <input placeholder="پورت عمومی" id="pport-${p.id}" type="number" style="max-width:120px">
+        </div>
+        <button class="btn-ghost" style="margin-top:6px" onclick="setEndpoint(${p.id})">ثبت آدرس عمومی</button>
+      `;
+    }
+
+    div.innerHTML = `
+      <div class="proxy-head">
+        <div class="proxy-name">${p.name}</div>
+        <div class="badge ${statusClass}">${statusLabel}</div>
+      </div>
+      <div class="meta">
+        پورت داخلی: ${p.port} &nbsp;|&nbsp; دامنه: ${p.domain}<br>
+        ${p.ad_tag ? 'Ad Tag: ' + p.ad_tag : 'بدون اسپانسر'} ${p.sponsor_name ? ' (' + p.sponsor_name + ')' : ''}
+      </div>
+      ${linksHtml}
+      <div class="actions">
+        ${p.status === 'running'
+          ? `<button class="btn-ghost" onclick="stopProxy(${p.id})">توقف</button>`
+          : `<button class="btn-ghost" onclick="startProxy(${p.id})">شروع</button>`}
+        <button class="btn-danger" onclick="deleteProxy(${p.id})">حذف</button>
+      </div>
+    `;
+    list.appendChild(div);
+  }
+}
+
+async function createProxy() {
+  const errEl = document.getElementById('create-error');
+  errEl.textContent = '';
+  const body = {
+    name: document.getElementById('f-name').value || 'proxy',
+    port: parseInt(document.getElementById('f-port').value, 10),
+    domain: document.getElementById('f-domain').value || 'www.google.com',
+    ad_tag: document.getElementById('f-adtag').value || null,
+    sponsor_name: document.getElementById('f-sponsor').value || null,
+  };
+  if (!body.port) { errEl.textContent = 'پورت رو وارد کن'; return; }
+  try {
+    await api('/api/proxies', { method: 'POST', body: JSON.stringify(body) });
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-port').value = '';
+    document.getElementById('f-adtag').value = '';
+    document.getElementById('f-sponsor').value = '';
+    loadProxies();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function setEndpoint(id) {
+  const host = document.getElementById(`host-${id}`).value;
+  const port = parseInt(document.getElementById(`pport-${id}`).value, 10);
+  if (!host || !port) return;
+  await api(`/api/proxies/${id}/endpoint`, { method: 'PATCH', body: JSON.stringify({ public_host: host, public_port: port }) });
+  loadProxies();
+}
+
+async function startProxy(id) { await api(`/api/proxies/${id}/start`, { method: 'POST' }); loadProxies(); }
+async function stopProxy(id) { await api(`/api/proxies/${id}/stop`, { method: 'POST' }); loadProxies(); }
+async function deleteProxy(id) {
+  if (!confirm('حذف بشه؟')) return;
+  await api(`/api/proxies/${id}`, { method: 'DELETE' });
+  loadProxies();
+}
+
+if (token) showApp();
+</script>
+</body>
+</html>
